@@ -1,0 +1,142 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f4f6fa;
+    color: #1d2636;
+    font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    line-height: 1.7;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 16px 24px;
+    background: #27477a;
+    color: #fff;
+}
+
+h1 {
+    margin: 0;
+    font-size: 20px;
+}
+
+nav a {
+    margin-left: 16px;
+    padding: 4px 0;
+    color: #fff;
+    text-decoration: none;
+}
+
+nav a.current {
+    border-bottom: 2px solid #fff;
+}
+
+main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+h2 {
+    font-size: 24px;
+}
+
+form,
+article {
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #d5dce8;
+    border-radius: 8px;
+}
+
+article {
+    margin-bottom: 16px;
+}
+
+label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 10px;
+    border: 1px solid #8c99ae;
+    border-radius: 4px;
+    font: inherit;
+}
+
+button {
+    padding: 10px 32px;
+    background: #27477a;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1c3661;
+}
+
+article h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+article p {
+    margin: 8px 0 0;
+    overflow-wrap: anywhere;
+}
+
+main a {
+    color: #27477a;
+}
+
+.date {
+    color: #5a6577;
+    font-size: 14px;
+}
+
+form h3 {
+    margin: 0 0 16px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #d5dce8;
+    font-size: 18px;
+}
+
+form textarea {
+    display: block;
+}
+
+select {
+    background: #fff;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 4px 16px;
+    margin: 16px 0 0;
+}
+
+dt {
+    color: #5a6577;
+}
+
+dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
