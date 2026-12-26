@@ -4,40 +4,46 @@ require_once('funcs.php');
 // 1. DB接続
 $pdo = db_conn();
 
-// 2. SQL作成（新しく登録した順）
-$stmt = $pdo->prepare('SELECT * FROM gs_dog_table ORDER BY id DESC');
+// 2. SQL作成（飼い主と犬を、gs_pet_table の owner_id でつなげて取り出す）
+// カラム名が同じ id と date は、AS で別の名前を付けて区別する
+$stmt = $pdo->prepare('SELECT
+                            gs_owner_table.id AS owner_id,
+                            gs_owner_table.owner_name,
+                            gs_owner_table.email,
+                            gs_owner_table.phone,
+                            gs_owner_table.date AS owner_date,
+                            gs_pet_table.id AS dog_id,
+                            gs_pet_table.dog_name,
+                            gs_pet_table.breed,
+                            gs_pet_table.sex,
+                            gs_pet_table.birthday,
+                            gs_pet_table.memo
+                        FROM gs_owner_table
+                        LEFT JOIN gs_pet_table ON gs_owner_table.id = gs_pet_table.owner_id
+                        ORDER BY gs_owner_table.id DESC, gs_pet_table.id ASC');
 
 // 3. 実行
 try {
     $stmt->execute();
 } catch (PDOException $e) {
-    exit('SQLError:' . $e->getMessage());
+    db_error('SQLError', $e);
 }
 
-// 4. 実行後の処理（1件ずつ取り出して、表示用のHTMLを $view に貯める）
-$view = '';
-$count = 0;
+// 4. 実行後の処理
+// 結果は「犬1頭につき1行」なので、同じ飼い主の行を1つにまとめる
+$owners = [];
+$dog_count = 0;
 while ($result = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    $count++;
-
-    // 任意の項目が空のときは「未登録」と表示する
-    $phone = $result['phone'] === '' ? '未登録' : $result['phone'];
-    $birthday = $result['birthday'] === null ? '未登録' : $result['birthday'];
-    $memo = $result['memo'] === '' ? 'なし' : $result['memo'];
-
-    $view .= '<article>';
-    $view .= '<h3>' . h($result['dog_name']) . '</h3>';
-    $view .= '<p>' . h($result['breed']) . '・' . h($result['sex']) . '</p>';
-    $view .= '<dl>';
-    $view .= '<dt>誕生日</dt><dd>' . h($birthday) . '</dd>';
-    $view .= '<dt>飼い主</dt><dd>' . h($result['owner_name']) . '</dd>';
-    $view .= '<dt>メール</dt><dd>' . h($result['email']) . '</dd>';
-    $view .= '<dt>電話番号</dt><dd>' . h($phone) . '</dd>';
-    // nl2br：メモの改行を <br> に変える（h() のあとに使う）
-    $view .= '<dt>メモ</dt><dd>' . nl2br(h($memo)) . '</dd>';
-    $view .= '</dl>';
-    $view .= '<p class="date">登録日時：' . h($result['date']) . '</p>';
-    $view .= '</article>';
+    $id = $result['owner_id'];
+    if (!isset($owners[$id])) {
+        $owners[$id] = $result;
+        $owners[$id]['dogs'] = [];
+    }
+    // 犬がいない飼い主の場合、dog_id は NULL になる
+    if ($result['dog_id'] !== null) {
+        $owners[$id]['dogs'][] = $result;
+        $dog_count++;
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -46,10 +52,9 @@ while ($result = $stmt->fetch(PDO::FETCH_ASSOC)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 個人情報を含むので、検索結果に出ないようにする -->
     <meta name="robots" content="noindex">
     <title>登録情報の一覧</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 
 <body>
@@ -62,12 +67,40 @@ while ($result = $stmt->fetch(PDO::FETCH_ASSOC)) {
     </header>
 
     <main>
-        <h2>登録情報（<?= $count ?>件）</h2>
-        <?php if ($count === 0): ?>
+        <h2>登録情報（飼い主<?= count($owners) ?>人・犬<?= $dog_count ?>頭）</h2>
+
+        <?php if (count($owners) === 0): ?>
             <p>まだ登録がありません。<a href="index.php">最初の1件を登録する</a></p>
-        <?php else: ?>
-            <?= $view ?>
         <?php endif; ?>
+
+        <?php foreach ($owners as $id => $owner): ?>
+            <article id="owner-<?= h($id) ?>">
+                <h3><?= h($owner['owner_name']) ?>さん</h3>
+                <dl>
+                    <dt>メール</dt>
+                    <dd><?= h($owner['email']) ?></dd>
+                    <dt>電話番号</dt>
+                    <dd><?= $owner['phone'] === '' ? '未登録' : h($owner['phone']) ?></dd>
+                </dl>
+
+                <h4>愛犬（<?= count($owner['dogs']) ?>頭）</h4>
+                <ul class="dog-list">
+                    <?php foreach ($owner['dogs'] as $dog): ?>
+                        <li>
+                            <strong><?= h($dog['dog_name']) ?></strong>
+                            <span><?= h($dog['breed']) ?>・<?= h($dog['sex']) ?></span>
+                            <span>誕生日：<?= $dog['birthday'] === null ? '未登録' : h($dog['birthday']) ?></span>
+                            <?php if ($dog['memo'] !== ''): ?>
+                                <p><?= nl2br(h($dog['memo'])) ?></p>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+
+                <p><a href="dog_add.php?owner_id=<?= h($id) ?>">＋ この飼い主に犬を追加</a></p>
+                <p class="date">登録日時：<?= h($owner['owner_date']) ?></p>
+            </article>
+        <?php endforeach; ?>
     </main>
 </body>
 
